@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>GastroLocal — Salón y Carta</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Pantalla de carga inicial -->
+    <section id="loading-view" class="view center-view">
+      <div class="card auth-card">
+        <div class="brand-header">
+          <div class="brand-logo" aria-hidden="true">GL</div>
+          <h1>GastroLocal</h1>
+          <p class="subtitle">Conectando con el servidor local...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pantalla de inicio de sesión (Bloque 1) -->
+    <section id="login-view" class="view center-view hidden">
+      <div class="card auth-card">
+        <div class="brand-header">
+          <div class="brand-logo" aria-hidden="true">GL</div>
+          <h1>GastroLocal</h1>
+          <p class="subtitle">Ingreso de personal — Red local</p>
+        </div>
+
+        <form id="login-form" class="stack" autocomplete="off">
+          <div class="field">
+            <label for="login-username">Usuario</label>
+            <input
+              id="login-username"
+              name="username"
+              type="text"
+              inputmode="text"
+              autocapitalize="none"
+              autocorrect="off"
+              placeholder="Ej: admin, lucas, sofia"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label for="login-pin">PIN / Contraseña</label>
+            <input
+              id="login-pin"
+              name="pin"
+              type="password"
+              inputmode="numeric"
+              placeholder="Ingresá tu PIN"
+              required
+            />
+          </div>
+
+          <div id="login-error" class="alert alert-error hidden" role="alert"></div>
+
+          <button type="submit" id="login-submit" class="btn btn-primary btn-block">
+            Ingresar al sistema
+          </button>
+        </form>
+
+        <details class="helper-box">
+          <summary>Usuarios de prueba iniciales</summary>
+          <ul class="demo-list">
+            <li><strong>Dueño:</strong> usuario <code>admin</code> / PIN <code>1234</code></li>
+            <li><strong>Mozo 1:</strong> usuario <code>lucas</code> / PIN <code>1111</code></li>
+            <li><strong>Mozo 2:</strong> usuario <code>sofia</code> / PIN <code>2222</code></li>
+          </ul>
+        </details>
+      </div>
+    </section>
+
+    <!-- Pantalla principal operativa (Bloque 2) -->
+    <section id="dashboard-view" class="view hidden">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="topbar-brand">
+            <span class="brand-logo small" aria-hidden="true">GL</span>
+            <div>
+              <div class="topbar-title">GastroLocal</div>
+              <div class="topbar-sub">Bloque 2 · Catálogo, Carta y Carrito</div>
+            </div>
+          </div>
+
+          <div class="topbar-user">
+            <div class="user-chip">
+              <span id="current-user-name" class="user-name"></span>
+              <span id="current-user-role" class="badge"></span>
+            </div>
+            <button id="logout-btn" type="button" class="btn btn-ghost btn-sm">
+              Salir
+            </button>
+          </div>
+        </div>
+
+        <!-- Menú principal de navegación -->
+        <nav class="main-nav" aria-label="Secciones principales">
+          <div class="main-nav-inner">
+            <button type="button" class="nav-tab is-active" data-tab="catalogo">
+              Catálogo · Bebidas
+            </button>
+            <button type="button" class="nav-tab" data-tab="carta">
+              Carta de comidas
+            </button>
+            <button type="button" class="nav-tab" data-tab="pedidos">
+              Pedidos <span id="orders-count-badge" class="nav-badge hidden">0</span>
+            </button>
+            <button id="nav-tab-users" type="button" class="nav-tab hidden" data-tab="usuarios">
+              Usuarios
+            </button>
+          </div>
+        </nav>
+      </header>
+
+      <div class="workspace">
+        <main class="workspace-main">
+          <!-- Banner rápido de confirmación de pedido / avisos -->
+          <div id="global-toast" class="alert hidden" role="status"></div>
+
+          <!-- Vista compartida para Catálogo (Bebidas) y Carta de comidas -->
+          <section id="menu-section" class="stack-md">
+            <div class="card toolbar-card">
+              <div class="toolbar-top">
+                <div>
+                  <h2 id="menu-heading">Catálogo de bebidas y tragos</h2>
+                  <p id="menu-subheading" class="muted">
+                    Ordenamiento automático y agregado rápido en un toque.
+                  </p>
+                </div>
+                <button id="toggle-new-product-btn" type="button" class="btn btn-outline btn-sm hidden">
+                  + Nuevo producto
+                </button>
+              </div>
+
+              <!-- Formulario inline de alta de producto (solo dueño) -->
+              <form id="new-product-form" class="product-create-form hidden" autocomplete="off">
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="prod-name">Nombre</label>
+                    <input id="prod-name" type="text" placeholder="Ej: Aperol Spritz o Brownie" required />
+                  </div>
+                  <div class="field">
+                    <label for="prod-kind">Sección</label>
+                    <select id="prod-kind">
+                      <option value="bebida">Catálogo (Bebidas / Tragos)</option>
+                      <option value="comida">Carta de comidas</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="prod-category">Categoría</label>
+                    <input id="prod-category" type="text" list="category-suggestions" placeholder="Ej: Tragos, Entradas..." required />
+                    <datalist id="category-suggestions">
+                      <option value="Tragos"></option>
+                      <option value="Bebidas"></option>
+                      <option value="Entradas"></option>
+                      <option value="Principales"></option>
+                      <option value="Postres"></option>
+                    </datalist>
+                  </div>
+                  <div class="field">
+                    <label for="prod-price">Precio ($)</label>
+                    <input id="prod-price" type="number" min="0" step="1" inputmode="decimal" placeholder="Ej: 5800" required />
+                  </div>
+                  <div class="field field-span-2">
+                    <label for="prod-description">Breve descripción / ingredientes</label>
+                    <input id="prod-description" type="text" placeholder="Opcional (ej. Aperol, espumante y soda)" />
+                  </div>
+                  <div class="field checkbox-row">
+                    <label class="checkbox-label">
+                      <input id="prod-available" type="checkbox" checked />
+                      <span>Disponible para vender ahora</span>
+                    </label>
+                  </div>
+                </div>
+                <div id="new-product-feedback" class="alert hidden" role="status"></div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary btn-sm">Guardar producto</button>
+                  <button id="cancel-new-product-btn" type="button" class="btn btn-outline btn-sm">Cancelar</button>
+                </div>
+              </form>
+
+              <!-- Buscador + Control de ordenamiento automático (RF-01 / RF-02) -->
+              <div class="controls-row">
+                <div class="search-wrap">
+                  <input
+                    id="search-input"
+                    type="search"
+                    placeholder="Buscar por nombre o ingrediente..."
+                    aria-label="Buscar producto o plato"
+                  />
+                  <button id="clear-search-btn" type="button" class="clear-search hidden" aria-label="Limpiar búsqueda">
+                    ×
+                  </button>
+                </div>
+
+                <div class="sort-control" role="group" aria-label="Ordenamiento automático">
+                  <button type="button" class="sort-btn is-active" data-sort="name_asc">A–Z</button>
+                  <button type="button" class="sort-btn" data-sort="price_asc">$ Menor</button>
+                  <button type="button" class="sort-btn" data-sort="price_desc">$ Mayor</button>
+                </div>
+              </div>
+
+              <!-- Chips de categoría -->
+              <div id="category-chips" class="chips-row" role="tablist" aria-label="Filtrar por categoría"></div>
+            </div>
+
+            <!-- Contenedor de productos / platos agrupados -->
+            <div id="catalog-container" class="stack-md" aria-live="polite"></div>
+          </section>
+
+          <!-- Vista de Pedidos confirmados -->
+          <section id="orders-section" class="card hidden">
+            <div class="section-header">
+              <div>
+                <h2>Pedidos confirmados</h2>
+                <p class="muted">Registrados en la base SQLite local con el usuario que los tomó.</p>
+              </div>
+              <button id="refresh-orders-btn" type="button" class="btn btn-outline btn-sm">
+                Actualizar
+              </button>
+            </div>
+            <div id="orders-list" class="stack-md" aria-live="polite"></div>
+          </section>
+
+          <!-- Vista de Gestión de usuarios (solo rol dueño, Bloque 1) -->
+          <section id="users-section" class="card hidden">
+            <div class="section-header">
+              <div>
+                <h2>Gestión de usuarios</h2>
+                <p class="muted">Alta y habilitación de cuentas para mozos y dueños.</p>
+              </div>
+            </div>
+
+            <form id="create-user-form" class="user-form" autocomplete="off">
+              <div class="field">
+                <label for="new-user-fullname">Nombre visible</label>
+                <input id="new-user-fullname" type="text" placeholder="Ej: Martín" required />
+              </div>
+              <div class="field">
+                <label for="new-user-username">Usuario</label>
+                <input
+                  id="new-user-username"
+                  type="text"
+                  autocapitalize="none"
+                  autocorrect="off"
+                  placeholder="Ej: martin"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="new-user-pin">PIN / Contraseña</label>
+                <input id="new-user-pin" type="password" inputmode="numeric" placeholder="Mín. 4 caracteres" required />
+              </div>
+              <div class="field">
+                <label for="new-user-role">Rol</label>
+                <select id="new-user-role">
+                  <option value="mozo" selected>Mozo</option>
+                  <option value="dueño">Dueño</option>
+                </select>
+              </div>
+              <div class="field field-action">
+                <button type="submit" class="btn btn-primary btn-block">Crear usuario</button>
+              </div>
+            </form>
+
+            <div id="user-form-feedback" class="alert hidden" role="status"></div>
+            <div id="users-list" class="list-stack" aria-live="polite"></div>
+          </section>
+        </main>
+
+        <!-- Backdrop del carrito móvil -->
+        <div id="cart-backdrop" class="cart-backdrop hidden" aria-hidden="true"></div>
+
+        <!-- Carrito / Pedido en curso (sidebar en PC, bottom-sheet en móvil) -->
+        <aside id="cart-panel" class="cart-panel" aria-label="Pedido en curso">
+          <div class="cart-header">
+            <div class="cart-title-wrap">
+              <h3>Pedido en curso</h3>
+              <span id="cart-header-count" class="badge badge-stock">0 ítems</span>
+            </div>
+            <button id="close-cart-btn" type="button" class="btn btn-outline btn-sm mobile-only">
+              Cerrar
+            </button>
+          </div>
+
+          <div class="cart-meta">
+            <div class="field">
+              <label for="order-table-input">Mesa o referencia rápida</label>
+              <input
+                id="order-table-input"
+                type="text"
+                placeholder="Ej: Mesa 4, Barra, Llevar"
+                maxlength="50"
+              />
+            </div>
+            <div class="quick-tables" aria-label="Mesas rápidas">
+              <button type="button" class="table-chip" data-table="Mesa 1">Mesa 1</button>
+              <button type="button" class="table-chip" data-table="Mesa 2">Mesa 2</button>
+              <button type="button" class="table-chip" data-table="Mesa 3">Mesa 3</button>
+              <button type="button" class="table-chip" data-table="Mesa 4">Mesa 4</button>
+              <button type="button" class="table-chip" data-table="Barra">Barra</button>
+              <button type="button" class="table-chip" data-table="Para llevar">Llevar</button>
+            </div>
+            <div class="field">
+              <label for="order-notes-input">Notas del pedido (opcional)</label>
+              <input
+                id="order-notes-input"
+                type="text"
+                placeholder="Ej: Sin hielo, sin sal..."
+                maxlength="200"
+              />
+            </div>
+          </div>
+
+          <div id="cart-items-list" class="cart-items" aria-live="polite"></div>
+
+          <div class="cart-footer">
+            <div id="cart-feedback" class="alert hidden" role="alert"></div>
+
+            <div class="cart-total-row">
+              <span>Total acumulado</span>
+              <strong id="cart-total-amount">$ 0</strong>
+            </div>
+
+            <div class="cart-actions">
+              <button id="clear-cart-btn" type="button" class="btn btn-outline" disabled>
+                Vaciar
+              </button>
+              <button id="confirm-order-btn" type="button" class="btn btn-primary cart-confirm-btn" disabled>
+                Confirmar pedido
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Barra inferior fija en móvil para acceso permanente al carrito -->
+      <div id="mobile-cart-bar" class="mobile-cart-bar">
+        <div class="mobile-cart-summary">
+          <span id="mobile-cart-count" class="mobile-cart-count">0 ítems en pedido</span>
+          <strong id="mobile-cart-total" class="mobile-cart-total">$ 0</strong>
+        </div>
+        <button id="open-cart-btn" type="button" class="btn btn-primary btn-sm">
+          Ver pedido
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script src="/js/app.js" defer></script>
+</body>
+</html>
